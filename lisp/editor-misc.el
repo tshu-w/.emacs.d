@@ -265,9 +265,9 @@
 
     (setq gptel-response-separator "\n")
     (advice-add 'gptel-send :around #'gptel-multi-send)
-    (advice-add 'gptel--suffix-send :around #'gptel-multi-send)
 
     (with-eval-after-load 'gptel-transient
+      (advice-add 'gptel--suffix-send :around #'gptel-multi-send)
       (defvar gptel-models-history nil
         "History list for prompt placeholders.")
       (put 'gptel-models-history 'history-length 5)

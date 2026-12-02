@@ -65,6 +65,7 @@
               "Stuff to do when opening `org-mode' files."
               (setq truncate-lines nil)
               ;; disable <> auto pairing in electric-pair-mode for org-mode
+              (require 'elec-pair)
               (setq-local electric-pair-inhibit-predicate
                           `(lambda (c) (if (char-equal c ?<) t
                                     (,electric-pair-inhibit-predicate c))))

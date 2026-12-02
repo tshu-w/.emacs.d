@@ -30,7 +30,7 @@
             (cdr args)))
     (advice-add #'completing-read-multiple :filter-args #'crm-indicator))
 
-  (add-hook 'rfn-eshadow-update-overlay #'vertico-directory-tidy)
+  (add-hook 'rfn-eshadow-update-overlay-hook #'vertico-directory-tidy)
   :general
   (vertico-map "M-<return>" 'vertico-quick-exit
                "M-z" 'vertico-suspend)
@@ -68,13 +68,7 @@
   :defer t
   :init
   (setq completion-styles '(orderless basic)
-        completion-category-defaults nil)
-  :config
-  (advice-add 'company-capf
-              :around
-              (lambda (capf-fn &rest args)
-                (let ((completion-styles '(basic partial-completion substring)))
-                  (apply capf-fn args)))))
+        completion-category-defaults nil))
 
 (use-package consult
   :straight t
