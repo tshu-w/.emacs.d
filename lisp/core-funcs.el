@@ -120,13 +120,7 @@ initialized with the current directory instead of filename."
                                     (when (equal parsed-user "root")
                                       (error "Already root!"))
                                     (let* ((new-hop (tramp-make-tramp-file-name
-                                                     ;; Try to retrieve a tramp method suitable for
-                                                     ;; multi-hopping
-                                                     (cond ((tramp-get-method-parameter
-                                                             parsed 'tramp-login-program))
-                                                           ((tramp-get-method-parameter
-                                                             parsed 'tramp-copy-program))
-                                                           (t parsed-method))
+                                                     parsed-method
                                                      parsed-user
                                                      parsed-domain
                                                      parsed-host

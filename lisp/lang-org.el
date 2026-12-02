@@ -153,16 +153,17 @@
 
     (setq org-priority-get-priority-function
           (defun org-inherited-priority (s)
-            (cond
-             ;; Priority cookie in this heading
-             ((string-match org-priority-regexp s)
-              (* 1000 (- org-priority-lowest
-                         (org-priority-to-value (match-string 2 s)))))
-             ;; No priority cookie, but already at highest level
-             ((not (org-up-heading-safe))
-              (* 1000 (- org-priority-lowest org-priority-default)))
-             ;; Look for the parent's priority
-             (t (org-inherited-priority (org-get-heading)))))))
+            (save-excursion
+              (cond
+               ;; Priority cookie in this heading
+               ((string-match org-priority-regexp s)
+                (* 1000 (- org-priority-lowest
+                           (org-priority-to-value (match-string 2 s)))))
+               ;; No priority cookie, but already at highest level
+               ((not (org-up-heading-safe))
+                (* 1000 (- org-priority-lowest org-priority-default)))
+               ;; Look for the parent's priority
+               (t (org-inherited-priority (org-get-heading))))))))
 
   (use-package org-attach
     :defer t
@@ -195,19 +196,20 @@
 
     (defun org-babel-execute-src-block@before (&optional _arg info _params)
       "Load language if needed"
-      (let* ((lang (nth 0 info))
-             (sym (if (member (downcase lang) '("c" "cpp" "c++")) 'C (intern lang)))
-             (backup-languages org-babel-load-languages))
-        ;; - (LANG . nil) forbidden languages that are not loaded.
-        ;; - (LANG . t) The loaded language is not repeated.
-        (unless (assoc sym backup-languages)
-          (condition-case err
-              (progn
-                (org-babel-do-load-languages 'org-babel-load-languages (list (cons sym t)))
-                (setq-default org-babel-load-languages (append (list (cons sym t)) backup-languages)))
-            (file-missing
-             (setq-default org-babel-load-languages backup-languages)
-             err)))))
+      (when-let* ((info (or info (org-babel-get-src-block-info 'no-eval)))
+                  (lang (nth 0 info)))
+        (let* ((sym (if (member (downcase lang) '("c" "cpp" "c++")) 'C (intern lang)))
+               (backup-languages org-babel-load-languages))
+          ;; - (LANG . nil) forbidden languages that are not loaded.
+          ;; - (LANG . t) The loaded language is not repeated.
+          (unless (assoc sym backup-languages)
+            (condition-case err
+                (progn
+                  (org-babel-do-load-languages 'org-babel-load-languages (list (cons sym t)))
+                  (setq-default org-babel-load-languages (append (list (cons sym t)) backup-languages)))
+              (file-missing
+               (setq-default org-babel-load-languages backup-languages)
+               err))))))
 
     (advice-add 'org-babel-execute-src-block :before #'org-babel-execute-src-block@before))
 

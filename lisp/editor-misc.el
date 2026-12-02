@@ -74,12 +74,11 @@
     (add-to-list 'visual-fill-column-major-modes 'elfeed-show-mode)
 
     ;; Set a dedicated visual-fill width for elfeed-search-mode.
-    ;; There is no dedicated hook in some versions, so use advice.
-    (defun my-elfeed-search-set-visual-fill-width (&rest _)
+    (defun my-elfeed-search-set-visual-fill-width ()
       (setq-local visual-fill-column-width 140)
       (when (bound-and-true-p visual-fill-column-mode)
         (visual-fill-column-adjust)))
-    (advice-add 'elfeed-search-mode :after #'my-elfeed-search-set-visual-fill-width))
+    (add-hook 'elfeed-search-mode-hook #'my-elfeed-search-set-visual-fill-width))
 
   (defun reverse-arg (fun &optional arg)
     (interactive "P")
@@ -450,7 +449,7 @@ reuse it's window, otherwise create new one."
     (interactive)
     ;; only run pandoc-mode if not active, as it resets pandoc--local-settings
     (if (not (bound-and-true-p pandoc-mode)) (pandoc-mode))
-    (pandoc-main-hydra/body)))
+    (pandoc-main-transient)))
 
 (use-package pangu-spacing
   :straight t
