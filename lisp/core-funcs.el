@@ -106,38 +106,19 @@ initialized with the current directory instead of filename."
             (message "File deleted: '%s'" filename))
         (message "Canceled: File deletion")))))
 
+(defvar tramp-show-ad-hoc-proxies)
+
 (defun sudo-edit (&optional arg)
   "Edit file with administrator privileges."
   (interactive "P")
-  (require 'tramp)
+  (require 'tramp-cmds)
   (let ((fname (if (or arg (not buffer-file-name))
-                   (expand-file-name (read-file-name "File: "))
-                 buffer-file-name)))
-    (find-file
-     (if (not (tramp-tramp-file-p fname))
-         (concat "/sudo:root@localhost:" fname)
-       (with-parsed-tramp-file-name fname parsed
-                                    (when (equal parsed-user "root")
-                                      (error "Already root!"))
-                                    (let* ((new-hop (tramp-make-tramp-file-name
-                                                     parsed-method
-                                                     parsed-user
-                                                     parsed-domain
-                                                     parsed-host
-                                                     parsed-port
-                                                     nil
-                                                     parsed-hop))
-                                           (new-hop (substring new-hop 1 -1))
-                                           (new-hop (concat new-hop "|"))
-                                           (new-fname (tramp-make-tramp-file-name
-                                                       "sudo"
-                                                       parsed-user
-                                                       parsed-domain
-                                                       parsed-host
-                                                       parsed-port
-                                                       parsed-localname
-                                                       new-hop)))
-                                      new-fname))))))
+                   (read-file-name "File: ")
+                 buffer-file-name))
+        (tramp-show-ad-hoc-proxies t))
+    (when (equal (file-remote-p fname 'user) "root")
+      (user-error "Already root!"))
+    (find-file (tramp-file-name-with-sudo fname))))
 
 (defun open-file-in-external-app (file-path)
   "Open FILE-PATH in external application."

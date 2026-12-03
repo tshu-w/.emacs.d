@@ -4,7 +4,7 @@
 ;; Lightweight batch integration check for this Emacs config (loads this
 ;; config against its local straight build cache).
 ;; Run with:
-;;   emacs --batch -Q -l scripts/check-config.el
+;;   emacs --batch -l scripts/check-config.el
 
 ;;; Code:
 
@@ -138,15 +138,18 @@
     (error
      (check-config--fail "org-babel-execute-src-block@before failed on nil info: %S" err)))
 
-  ;; 3. sudo-edit preserves original TRAMP method (e.g. sshx) in multi-hop.
+  ;; 3. sudo-edit builds a usable TRAMP route with the original SSH hops.
   (condition-case err
-      (let ((opened nil))
-        (cl-letf (((symbol-function 'find-file) (lambda (f &rest _) (setq opened f))))
-          (let ((buffer-file-name "/sshx:user@host:/etc/hosts"))
-            (sudo-edit)))
-        (unless (equal opened "/sshx:user@host|sudo:user@host:/etc/hosts")
-          (check-config--fail "sudo-edit produced %S, expected /sshx:user@host|sudo:user@host:/etc/hosts"
-                              opened)))
+      (progn
+        (require 'tramp)
+        (let* ((tramp-default-proxies-alist nil)
+               (buffer-file-name "/ssh:user@gateway|sshx:user@host#42:/etc/hosts")
+               (opened (cl-letf (((symbol-function 'find-file) #'identity))
+                         (sudo-edit)))
+               (hops (tramp-compute-multi-hops (tramp-dissect-file-name opened))))
+          (unless (and (equal opened "/ssh:user@gateway|sshx:user@host#42|sudo:root@host:/etc/hosts")
+                       (equal (mapcar #'tramp-file-name-method hops) '("ssh" "sshx" "sudo")))
+            (check-config--fail "sudo-edit produced %S with hops %S" opened hops))))
     (error
      (check-config--fail "sudo-edit regression failed: %S" err))))
 

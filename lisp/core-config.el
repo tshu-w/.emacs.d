@@ -165,11 +165,8 @@
                 ediff-split-window-function 'split-window-horizontally
                 ediff-merge-split-window-function 'split-window-horizontally))
 
-(use-package editorconfig
-  :defer t
-  :config
-  (setq editorconfig-lisp-use-default-indent t)
-  (editorconfig-mode))
+(setq editorconfig-lisp-use-default-indent t)
+(editorconfig-mode 1)
 
 (use-package elec-pair
   :hook (after-init . electric-pair-mode))
@@ -193,11 +190,6 @@
         revert-without-query '(".*") ;; disable revert query
         enable-remote-dir-locals t)
   :config
-  ;; see document of `move-file-to-trash'
-  (defun system-move-file-to-trash (filename)
-    (process-file-shell-command
-     (format "trash %S" (file-local-name filename))))
-
   (defun make-directory-maybe ()
     "Create parent directory if not exists while visiting file."
     (let ((dir (file-name-directory buffer-file-name)))
@@ -419,10 +411,9 @@ the unwritable tidbits."
   (with-eval-after-load 'magit
     (setq magit-tramp-pipe-stty-settings 'pty))
 
-  (with-eval-after-load 'tramp
-    (with-eval-after-load 'compile
-      (remove-hook 'compilation-mode-hook
-                   #'tramp-compile-disable-ssh-controlmaster-options))))
+  (with-eval-after-load 'compile
+    (remove-hook 'compilation-mode-hook
+                 #'tramp-compile-disable-ssh-controlmaster-options)))
 
 (use-package msgpack
   :straight t
