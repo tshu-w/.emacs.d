@@ -51,7 +51,7 @@
         org-reverse-note-order t
         org-startup-folded t
         org-startup-indented t
-        org-startup-with-inline-images t
+        org-startup-with-link-previews t
         org-tags-column 0
         org-track-ordered-property-with-tag t
         org-use-property-inheritance t
@@ -184,15 +184,15 @@
     :init
     (setq org-babel-load-languages nil
           org-confirm-babel-evaluate nil
-          org-edit-src-content-indentation 0
+          org-src-content-indentation 0
           org-src-fontify-natively t
           org-src-preserve-indentation t
           org-src-tab-acts-natively nil)
     :config
     (defun ob-fix-inline-images ()
       "Fix redisplay of inline images after a code block evaluation."
-      (when org-inline-image-overlays
-        (org-redisplay-inline-images)))
+      (when org-link-preview-overlays
+        (org-link-preview-refresh)))
     (add-hook 'org-babel-after-execute-hook #'ob-fix-inline-images)
 
     (defun org-babel-execute-src-block@before (&optional _arg info _params)
@@ -338,18 +338,22 @@
     (setq org-latex-compiler "xelatex"
           org-latex-pdf-process '("latexmk -f -pdf -%latex -interaction=nonstopmode -output-directory=%o %f"
                                   "latexmk -c -bibtex")
-          org-latex-prefer-user-labels t
-          org-preview-latex-default-process 'dvisvgm
-          org-preview-latex-image-directory (no-littering-expand-var-file-name "ltximg/")
-          org-preview-latex-process-alist
-          '((dvisvgm :programs ("xelatex" "dvisvgm")
-                     :description "xdv > svg"
-                     :message "you need to install the programs: xelatex and dvisvgm."
-                     :image-input-type "xdv" :image-output-type "svg" :image-size-adjust (1.7 . 1.5)
-                     :latex-compiler ("xelatex -no-pdf -interaction nonstopmode -output-directory %o %f")
-                     :image-converter ("dvisvgm %f --no-fonts --exact-bbox --scale=%S --output=%O"))))
+          org-latex-prefer-user-labels t))
 
-    (plist-put org-format-latex-options :scale 1.5))
+  (with-eval-after-load 'org-latex-preview
+    (setq org-latex-preview-process-default 'dvisvgm
+          org-latex-preview-cache (no-littering-expand-var-file-name "ltximg/"))
+    (make-directory org-latex-preview-cache t)
+    (setf (plist-get (alist-get 'dvisvgm org-latex-preview-process-alist) :programs)
+          '("xelatex" "dvisvgm")
+          (plist-get (alist-get 'dvisvgm org-latex-preview-process-alist) :message)
+          "You need to install xelatex and dvisvgm."
+          (plist-get org-latex-preview-appearance-options :scale) 1.5
+          (plist-get org-latex-preview-appearance-options :zoom) 1.5))
+
+  (with-eval-after-load 'ox-html
+    (setf (plist-get org-html-latex-image-options :image-dir)
+          (no-littering-expand-var-file-name "ltximg/")))
 
   (use-package org-refile
     :defer t
@@ -361,7 +365,7 @@
                                (org-agenda-files :maxlevel . 3))))
 
   (setq org-fast-tag-selection-single-key t
-        org-tags-match-list-sublevels 'intented
+        org-tags-match-list-sublevels 'indented
         org-tag-alist '((:startgroup)
                         ("@office"  . ?o)
                         ("@home"    . ?h)
@@ -413,6 +417,14 @@
       (org-reset-checkbox-state-maybe)))
 
   (add-hook 'org-after-todo-state-change-hook 'org-checklist)
+
+  (defun org-toggle-buffer-link-previews (&optional include-linked)
+    "Toggle link previews throughout the buffer.
+With a prefix argument INCLUDE-LINKED, also preview descriptive links."
+    (interactive "P")
+    (if (org-link-preview--get-overlays)
+        (org-link-preview-clear)
+      (org-link-preview-region include-linked)))
 
   (despot-def org-mode-map
     "'"     'org-edit-special
@@ -534,7 +546,7 @@
     "T"     (cons "toggles" (make-sparse-keymap))
     "Tc"    'org-toggle-checkbox
     "Te"    'org-toggle-pretty-entities
-    "Ti"    'org-toggle-inline-images
+    "Ti"    'org-toggle-buffer-link-previews
     "Tl"    'org-toggle-link-display
     "Tt"    'org-show-todo-tree
     "TV"    'space-doc-mode
@@ -706,7 +718,7 @@
            (node (gethash title org-node--candidate<>entry))
            (org-node-file-directory-ask (concat org-note-directory "refs/")))
       (if node
-          (progn (org-node--goto node t)
+          (progn (org-node-goto node t)
                  (org-end-of-subtree))
         (org-node-create title (org-id-new))
         (unless (org-entry-get nil "ROAM_REFS")
@@ -724,21 +736,19 @@
     (save-excursion
       (if-let* ((node (org-node-at-point)))
           (goto-char (org-mem-entry-pos node)))
-      (when-let* ((p (org-entry-get (point) "ROAM_REFS"))
-                  (refs (when p (split-string-and-unquote p)))
-                  (refs (if (length> refs 1)
-                            (completing-read-multiple "Open: " refs)
-                          refs))
-                  (user-error "No ROAM_REFS found"))
-
-        (when-let* ((oc-cites (seq-map
-                               (lambda (ref) (substring ref 1))
-                               (seq-filter (apply-partially #'string-prefix-p "@") refs))))
-          (citar-run-default-action oc-cites))
-
-        (dolist (ref refs)
-          (unless (string-prefix-p "@" ref)
-            (browse-url ref))))))
+      (if-let* ((p (org-entry-get (point) "ROAM_REFS"))
+                (refs (split-string-and-unquote p)))
+          (let ((refs (if (length> refs 1)
+                          (completing-read-multiple "Open: " refs)
+                        refs)))
+            (when-let* ((oc-cites (seq-map
+                                  (lambda (ref) (substring ref 1))
+                                  (seq-filter (apply-partially #'string-prefix-p "@") refs))))
+              (citar-run-default-action oc-cites))
+            (dolist (ref refs)
+              (unless (string-prefix-p "@" ref)
+                (browse-url ref))))
+        (user-error "No ROAM_REFS found"))))
 
   (despot-def org-mode-map
     "n"  (cons "note" (make-sparse-keymap))
