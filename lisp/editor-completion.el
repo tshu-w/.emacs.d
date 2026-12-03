@@ -297,12 +297,11 @@ targets."
   :straight t
   :hook ((text-mode prog-mode) . tempel-setup-capf)
   :init
-  (setq tempel-trigger-prefix "<"
-        tempel-path (no-littering-expand-etc-file-name "templates"))
+  (setq tempel-path (no-littering-expand-etc-file-name "templates"))
   :config
   (defun tempel-setup-capf ()
     (setq-local completion-at-point-functions
-                (cons #'tempel-complete
+                (cons (lambda () (cape-wrap-trigger #'tempel-complete ?<))
                       completion-at-point-functions)))
 
   (defun tempel-hippie-try-expand (old)
