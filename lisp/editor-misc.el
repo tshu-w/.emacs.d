@@ -91,11 +91,32 @@
   :config
   (elfeed-tube-setup))
 
-(use-package fcitx
+(use-package sis
+  :if (eq system-type 'darwin)
   :straight t
-  :hook (after-init . fcitx-aggressive-setup)
+  :hook (after-init . sis-global-respect-mode)
+  :init
+  (setq sis-respect-start nil
+        sis-auto-refresh-seconds nil)
   :config
-  (add-hook 'org-capture-mode-hook #'fcitx--deactivate))
+  (sis-ism-lazyman-config "com.apple.keylayout.ABC" "im.rime.inputmethod.Squirrel.Hans" 'macism)
+
+  (defvar-local sis-insert-source nil)
+
+  (defun sis-save-insert-source ()
+    (unless sis--for-buffer-locked
+      (sis--save-to-buffer))
+    (setq sis-insert-source sis--for-buffer))
+
+  (defun sis-restore-insert-source ()
+    (unless (bound-and-true-p org-capture-mode)
+      (pcase sis-insert-source
+        ('english (sis-set-english))
+        ('other (sis-set-other)))))
+
+  (add-hook 'evil-insert-state-exit-hook #'sis-save-insert-source -10)
+  (add-hook 'evil-insert-state-entry-hook #'sis-restore-insert-source)
+  (add-hook 'org-capture-mode-hook #'sis-set-english 90))
 
 (use-package gptel
   :straight t
