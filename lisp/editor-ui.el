@@ -100,12 +100,13 @@
 
 (use-package modus-themes
   :straight t
+  :defer t
   :init
   (setq modus-themes-common-palette-overrides
         '((fringe unspecified))))
 
-(use-package spacemacs-common
-  :straight spacemacs-theme
+(use-package spacemacs-theme
+  :straight t
   :defer t
   :init
   (setq spacemacs-theme-org-height nil

@@ -9,7 +9,6 @@
 ;;; Code:
 
 (use-package which-key
-  :straight t
   :hook (after-init . which-key-mode)
   :config
   (setq echo-keystrokes 0.02

@@ -46,7 +46,7 @@
           use-package-inject-hooks t
           debug-on-error t)
   (setq use-package-expand-minimally t))
-(straight-use-package 'use-package)
+(require 'use-package)
 
 (use-package exec-path-from-shell
   :if (eq system-type 'darwin)
