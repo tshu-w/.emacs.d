@@ -22,14 +22,6 @@
   (setq read-extended-command-predicate
         #'command-completion-default-include-p)
 
-  (when (< emacs-major-version 31)
-    (defun crm-indicator (args)
-      (cons (format "[CRM%s] %s"
-                    (string-replace "[ \t]*" "" crm-separator)
-                    (car args))
-            (cdr args)))
-    (advice-add #'completing-read-multiple :filter-args #'crm-indicator))
-
   (add-hook 'rfn-eshadow-update-overlay-hook #'vertico-directory-tidy)
   :general
   (vertico-map "M-<return>" 'vertico-quick-exit
@@ -122,7 +114,7 @@
       :enabled  ,(lambda () consult-project-function)
       :items
       ,(lambda ()
-         (when-let* (project (project-current t))
+         (when-let* ((project (project-current t)))
            (let* ((all-files (project-files project))
                   (common-parent-directory
                    (let ((common-prefix (try-completion "" all-files)))
@@ -130,7 +122,6 @@
                          (file-name-directory common-prefix))))
                   (cpd-length (length common-parent-directory))
                   items)
-             (print all-files)
              (dolist (file all-files items)
                (let ((part (substring file cpd-length)))
                  (when (equal part "") (setq part "./"))
@@ -255,8 +246,6 @@ targets."
 
 (use-package wgrep :straight t :defer t)
 
-(use-package consult-gh :straight t :after consult :defer t)
-
 (use-package corfu
   :straight (:files (:defaults "extensions/*.el"))
   :hook (after-init . global-corfu-mode)
@@ -335,12 +324,13 @@ Just put this function in `hippie-expand-try-functions-list'."
   ;; HOLD: https://github.com/joaotavora/eglot/issues/884
   (use-package yasnippet
     :straight t
+    :defer t
     :init
     (setq yas-minor-mode-map nil))
   :config
   (setq eglot-stay-out-of '(company)
         eglot-connect-timeout 10
-        eglot-code-action-indications nil
+        refactor-indications nil
         eglot-ignored-server-capabilities nil)
 
   (add-to-list 'eglot-server-programs
@@ -359,15 +349,6 @@ Just put this function in `hippie-expand-try-functions-list'."
         (if (and (eq nil flymake-no-changes-timeout)
                  (not (buffer-modified-p)))
             (flymake-start t)))))
-
-  (when (fboundp #'tabnine-completion-at-point)
-    (add-hook 'eglot-managed-mode-hook
-              (defun eglot-capf ()
-                (remove-hook 'completion-at-point-functions #'eglot-completion-at-point t)
-                (add-hook 'completion-at-point-functions
-                          (cape-capf-super
-                           #'eglot-completion-at-point
-                           #'tabnine-completion-at-point) nil t))))
 
   (define-fringe-bitmap 'blank-fringe [0] 1 1 'center)
   (add-hook 'eglot-managed-mode-hook
