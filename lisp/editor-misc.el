@@ -455,7 +455,8 @@ reuse it's window, otherwise create new one."
 
   (add-hook 'kill-emacs-hook (lambda ()
                                (when (fboundp 'rime-lib-sync-user-data)
-                                 (ignore-errors (rime-sync)))))
+                                 (ignore-errors (rime-sync))
+                                 (rime-lib-finalize))))
 
   (general-def rime-mode-map "C-`" 'rime-send-keybinding))
 
