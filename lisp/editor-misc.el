@@ -26,15 +26,6 @@
 
     (setq alert-default-style 'notifier)))
 
-(use-package atomic-chrome
-  :straight t
-  :hook (after-init . atomic-chrome-start-server)
-  :config
-  (setq atomic-chrome-extension-type-list '(ghost-text)
-        atomic-chrome-url-major-mode-alist
-        '(("overleaf\\.com" . TeX-tex-mode)
-          ("github\\.com" . markdown-mode))))
-
 (use-package ledger-mode
   :straight t
   :mode ("\\.hledger\\'")
@@ -119,8 +110,7 @@
           (summarizer . "You are a summarizer. Summarize the text in the corresponding language and style without redundant description.")
           (programmer . "You are a careful programmer. Provide code and only code as output without any additional text, prompt or note.")
           (code-explainer . "You are a professional code explainer. Explain the code and report any bugs or errors."))
-        gptel--system-message nil
-        gptel-cache t
+        gptel-system-prompt nil
         gptel-include-reasoning nil)
 
   (with-eval-after-load 'embark
@@ -133,10 +123,11 @@
       :host "openrouter.ai"
       :endpoint "/api/v1/chat/completions"
       :key 'gptel-api-key
-      :header (lambda () (when-let* ((key (gptel--get-api-key)))
-                           `(("Authorization" . ,(concat "Bearer " key))
-                             ("HTTP-Referer" . "https://github.com/karthink/gptel")
-                             ("X-Title" . "gptel"))))
+      :header (lambda (_info)
+                (when-let* ((key (gptel--get-api-key)))
+                  `(("Authorization" . ,(concat "Bearer " key))
+                    ("HTTP-Referer" . "https://github.com/karthink/gptel")
+                    ("X-Title" . "gptel"))))
       :stream t
       :models '((openai/gpt-5.6-sol
                  :description "Flagship GPT-5.6 model for complex reasoning, coding and agentic work"
@@ -220,19 +211,19 @@
   (defun gptel-propertize-response (fsm)
     (let* ((info (gptel-fsm-info fsm))
            (model (map-nested-elt info '(:data :model)))
-           (buffer (plist-get info :buffer))
            (start-marker (plist-get info :position))
            (tracking-marker (or (plist-get info :tracking-marker)
                                 start-marker))
-           (begin (marker-position start-marker))
-           (end (marker-position tracking-marker)))
-      (when (buffer-live-p buffer)
+           (buffer (marker-buffer start-marker)))
+      (when (and buffer (eq buffer (marker-buffer tracking-marker)))
         (with-current-buffer buffer
-          (save-excursion
-            (put-text-property begin end 'font-lock-face 'font-lock-doc-markup-face)
-            (put-text-property begin (1+ begin) 'display
-                               (format "[%s]\n%s" model
-                                       (buffer-substring begin (1+ begin)))))))))
+          (let ((begin (marker-position start-marker))
+                (end (marker-position tracking-marker)))
+            (when (< begin end)
+              (put-text-property begin end 'font-lock-face 'font-lock-doc-markup-face)
+              (put-text-property begin (1+ begin) 'display
+                                 (format "[%s]\n%s" model
+                                         (buffer-substring begin (1+ begin))))))))))
   (cl-pushnew 'gptel-propertize-response (alist-get 'DONE gptel-send--handlers))
 
   (progn ;; multi models at a time
@@ -251,17 +242,18 @@
 
     (defun gptel-multi-send (send-fun &rest args)
       "Execute SEND-FUN across multiple models."
-      (if (and (use-region-p)
-               (eq (point) (region-beginning)))
+      (if (or (member (car args) '(0 (4)))
+              (and (consp (car args)) (member "I" (car args))))
+          (apply send-fun args)
+        (when (and (use-region-p) (eq (point) (region-beginning)))
           (exchange-point-and-mark))
-      (cl-loop for backend in gptel-backends
-               for model in gptel-models
-               do
-               (let ((gptel-backend backend)
-                     (gptel-model model)
-                     (separator "\n"))
-                 (insert separator)
-                 (apply send-fun args))))
+        (cl-loop for backend in gptel-backends
+                 for model in gptel-models
+                 do
+                 (let ((gptel-backend backend)
+                       (gptel-model model))
+                   (insert "\n")
+                   (apply send-fun args)))))
 
     (setq gptel-response-separator "\n")
     (advice-add 'gptel-send :around #'gptel-multi-send)
@@ -353,10 +345,7 @@
     (transient-suffix-put 'gptel-menu (kbd "-b") :key "B")
     (transient-suffix-put 'gptel-menu (kbd "-f") :key "F")
     (transient-suffix-put 'gptel-menu (kbd "-m") :key "M")
-    (transient-suffix-put 'gptel-menu (kbd "-c") :key "C")
-    (transient-suffix-put 'gptel-menu (kbd "-i") :key "I")
-    (transient-suffix-put 'gptel-menu (kbd "-v") :key "V")
-    (transient-suffix-put 'gptel-menu (kbd "-t") :key "T"))
+    (transient-suffix-put 'gptel-menu (kbd "-v") :key "V"))
 
   (autoload #'gptel-transient-send "gptel-transient" nil t)
   (with-eval-after-load 'gptel-transient
@@ -427,18 +416,6 @@ reuse it's window, otherwise create new one."
     "jL" 'link-hint-open-multiple-links
     "jy" 'link-hint-copy-link))
 
-(use-package nov
-  :straight t
-  :commands (nov-org-link-follow nov-org-link-store)
-  :mode ("\\.epub\\'" . nov-mode)
-  :init
-  (with-eval-after-load 'org
-    (org-link-set-parameters "nov"
-                             :follow 'nov-org-link-follow
-                             :store 'nov-org-link-store)))
-
-(use-package oj :straight t :defer t)
-
 (use-package pandoc-mode
   :straight t
   :hook (pandoc-mode . pandoc-load-default-settings)
@@ -461,8 +438,6 @@ reuse it's window, otherwise create new one."
   :if (eq system-type 'darwin)
   :straight t
   :general (tyrant-def "bf" 'reveal-in-osx-finder))
-
-(use-package reformatter :straight t :defer t)
 
 (use-package rime
   :straight t
@@ -561,10 +536,8 @@ reuse it's window, otherwise create new one."
   :straight t
   :hook (window-setup . undo-fu-session-global-mode)
   :config
-  (setq undo-fu-seesion-ignored-files '("/COMMIT_EDITMSG\\'" "/git-rebase-todo\\'"))
+  (setq undo-fu-session-incompatible-files '("/COMMIT_EDITMSG\\'" "/git-rebase-todo\\'"))
   (advice-add 'undo-fu-session--mode-turn-on :after #'undo-fu-session-recover))
-
-(use-package xr :straight t :defer t)
 
 (use-package winum
   :straight t
