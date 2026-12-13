@@ -549,7 +549,6 @@ With a prefix argument INCLUDE-LINKED, also preview descriptive links."
     "Ti"    'org-toggle-buffer-link-previews
     "Tl"    'org-toggle-link-display
     "Tt"    'org-show-todo-tree
-    "TV"    'space-doc-mode
     "Tx"    'org-latex-preview
     "x"     (cons "text" (make-sparse-keymap))
     "xb"    'org-bold
@@ -577,8 +576,7 @@ With a prefix argument INCLUDE-LINKED, also preview descriptive links."
     "oCr"    'org-resolve-clocks
     "od"     'open-org-default-notes-file
     "ol"     'org-store-link
-    "oo"     'org-super-agenda
-    "op"     'open-org-project-file))
+    "oo"     'org-super-agenda))
 
 (use-package org-mac-link
   :straight t
@@ -723,7 +721,7 @@ With a prefix argument INCLUDE-LINKED, also preview descriptive links."
         (org-node-create title (org-id-new))
         (unless (org-entry-get nil "ROAM_REFS")
           (org-entry-put nil "ROAM_REFS" link))
-        (end-of-buffer))))
+        (goto-char (point-max)))))
 
   (with-eval-after-load 'org-capture
     (add-to-list 'org-capture-templates

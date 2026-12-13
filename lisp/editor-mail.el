@@ -14,12 +14,11 @@
              mu4e-org-store-link
              mu4e-update-mail-and-index)
   :init
-  (setq mu4e-maildir "$XDG_STATE_HOME/mail"
-        mu4e-attachment-dir "~/Downloads"
+  (setq mu4e-attachment-dir "~/Downloads"
         mu4e-get-mail-command "mbsync -c $XDG_CONFIG_HOME/isync/mbsyncrc -a"
-        mu4e-main-buffer-hide-personal-addresses t
-        mu4e-update-interval (* 6 60 60)
-        mu4e-update-timer (run-with-timer t mu4e-update-interval #'mu4e-update-mail-and-index t))
+        mu4e-main-hide-personal-addresses t
+        mu4e-update-interval nil
+        mu4e-update-timer (run-with-timer 60 (* 6 60 60) #'mu4e-update-mail-and-index t))
   :config
   (with-eval-after-load 'org
     (org-link-set-parameters "mu4e"
@@ -39,8 +38,10 @@
 
         mu4e-change-filenames-when-moving t
         mu4e-completing-read-function 'completing-read
-        mu4e-compose-dont-reply-to-self t
-        mu4e-compose-reply-ignore-address '("not?\\(?:_-\\)?reply")
+        message-dont-reply-to-names
+        (lambda (addr)
+          (or (mu4e-personal-or-alternative-address-or-empty-p addr)
+              (and addr (string-match-p "not?[_-]?reply" addr))))
         mu4e-confirm-quit nil
         mu4e-headers-fields '((:account . 10)
                               (:human-date . 12)
@@ -62,16 +63,16 @@
                      (format "%s" (substring maildir 1 (string-match-p "/" maildir 1)))))))
 
   (setq mu4e-bookmarks
-        '(("maildir:/Inbox/" "Inbox messages"                     ?i)
-          ("maildir:/Sent/" "Sent messages"                       ?s)
-          ("maildir:/Spam/" "Spam messages"                       ?S)
-          ("maildir:/Trash/" "Trash messages"                     ?T)
-          ("maildir:/Archive/" "Archive messages"                 ?a)
-          ("maildir:/Drafts/"  "Drafts messages"                  ?d)
-          ("flag:flagged AND NOT flag:trashed" "Flagged messages" ?f)
-          ("date:today..now" "Today's messages"                   ?t)
-          ("date:7d..now" "Last 7 days"                           ?w)
-          ("mime:image/*" "Messages with images"                  ?p)))
+        '((:name "Inbox messages"       :query "maildir:/Inbox/"                   :key ?i)
+          (:name "Sent messages"        :query "maildir:/Sent/"                    :key ?s)
+          (:name "Spam messages"        :query "maildir:/Spam/"                    :key ?S)
+          (:name "Trash messages"       :query "maildir:/Trash/"                   :key ?T)
+          (:name "Archive messages"     :query "maildir:/Archive/"                 :key ?a)
+          (:name "Drafts messages"      :query "maildir:/Drafts/"                  :key ?d)
+          (:name "Flagged messages"     :query "flag:flagged AND NOT flag:trashed" :key ?f)
+          (:name "Today's messages"     :query "date:today..now"                   :key ?t)
+          (:name "Last 7 days"          :query "date:7d..now"                      :key ?w)
+          (:name "Messages with images" :query "mime:image/*"                      :key ?p)))
 
   ;; mu4e contexts setting,
   ;; offical example: https://www.djcbsoftware.nl/code/mu/mu4e/Contexts-example.html
@@ -91,8 +92,7 @@
                     (mu4e-refile-folder . "/fastmail/Archive")
                     (smtpmail-smtp-server . "smtp.fastmail.com")
                     (smtpmail-stream-type . ssl)
-                    (smtpmail-smtp-service . 465)
-                    (smtpmail-auth-credentials . (expand-file-name "~/.authinfo.gpg"))))
+                    (smtpmail-smtp-service . 465)))
           ,(make-mu4e-context
             :name "iscas"
             :match-func (lambda (msg)
@@ -107,8 +107,7 @@
                     (mu4e-refile-folder . "/iscas/Archive")
                     (smtpmail-smtp-server . "mail.cstnet.cn")
                     (smtpmail-stream-type . ssl)
-                    (smtpmail-smtp-service . 994)
-                    (smtpmail-auth-credentials . (expand-file-name "~/.authinfo.gpg"))))))
+                    (smtpmail-smtp-service . 994)))))
 
   (when (fboundp 'imagemagick-register-types)
     (imagemagick-register-types))

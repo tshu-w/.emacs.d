@@ -32,7 +32,6 @@
         delete-by-moving-to-trash t
         eldoc-help-at-pt t
         ffap-machine-p-known 'reject
-        load-prefer-newer t
         sentence-end-double-space nil
         use-short-answers t
         warning-minimum-level :error
@@ -91,14 +90,14 @@
   (setq bookmark-save-flag 1
         bookmark-fringe-mark nil))
 
+(defvar-local compilation-original-buffer nil
+  "The buffer where compile was originally called")
+
 (use-package compile
   :defer t
   :config
   (setq compilation-ask-about-save nil
         compilation-scroll-output 'first-error)
-
-  (defvar-local compilation-original-buffer nil
-    "The buffer where compile was originally called")
 
   (defun compilation-start-save-buffer (&rest _)
     "Save the buffer where compile was originally called."
@@ -165,8 +164,10 @@
                 ediff-split-window-function 'split-window-horizontally
                 ediff-merge-split-window-function 'split-window-horizontally))
 
-(setq editorconfig-lisp-use-default-indent t)
-(editorconfig-mode 1)
+(use-package editorconfig
+  :hook (after-init . editorconfig-mode)
+  :config
+  (setq editorconfig-lisp-use-default-indent t))
 
 (use-package elec-pair
   :hook (after-init . electric-pair-mode))

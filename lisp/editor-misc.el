@@ -91,6 +91,8 @@
   :config
   (elfeed-tube-setup))
 
+(defvar-local sis-insert-source nil)
+
 (use-package sis
   :if (eq system-type 'darwin)
   :straight t
@@ -100,8 +102,6 @@
         sis-auto-refresh-seconds nil)
   :config
   (sis-ism-lazyman-config "com.apple.keylayout.ABC" "im.rime.inputmethod.Squirrel.Hans" 'macism)
-
-  (defvar-local sis-insert-source nil)
 
   (defun sis-save-insert-source ()
     (unless sis--for-buffer-locked
@@ -250,6 +250,7 @@
   (progn ;; multi models at a time
     (defcustom gptel-backends `(,gptel-backend)
       "LLM backends to use."
+      :group 'gptel
       :safe #'always
       :type '(repeat
               (restricted-sexp :match-alternatives (gptel-backend-p 'nil)
@@ -257,6 +258,7 @@
 
     (defcustom gptel-models `(,gptel-model)
       "Models for chat."
+      :group 'gptel
       :safe #'always
       :type '(repeat :tag "Multiple models"
                      (symbol :tag "Specify model name")))
@@ -447,7 +449,7 @@ reuse it's window, otherwise create new one."
     (interactive)
     ;; only run pandoc-mode if not active, as it resets pandoc--local-settings
     (if (not (bound-and-true-p pandoc-mode)) (pandoc-mode))
-    (pandoc-main-transient)))
+    (call-interactively #'pandoc-main-transient)))
 
 (use-package pangu-spacing
   :straight t

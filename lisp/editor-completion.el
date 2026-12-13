@@ -134,11 +134,11 @@
     "Like `consult--source-project-file' but hidden by default.")
 
   (defvar consult--source-project-recent-file-override
-    `(:name "Recent File" :narrow (?r . "Recent File") ,@consult--source-project-file)
-    "Like `consult--source-recent-file' but overridden the narrow key.")
+    `(:name "Recent File" :narrow (?r . "Recent File") ,@consult-source-project-recent-file)
+    "Like `consult-source-project-recent-file' but overridden the narrow key.")
 
   (setq consult-project-buffer-sources
-        '(consult--source-project-buffer
+        '(consult-source-project-buffer
           consult--source-project-recent-file-override
           consult--source-project-file-hidden))
 
@@ -329,16 +329,7 @@ Just put this function in `hippie-expand-try-functions-list'."
   :config
   (setq eglot-stay-out-of '(company)
         eglot-connect-timeout 10
-        refactor-indications nil
         eglot-ignored-server-capabilities nil)
-
-  (add-to-list 'eglot-server-programs
-               `((python-mode python-ts-mode) . ,(eglot-alternatives
-                                                  '(("delance-langserver" "--stdio")
-                                                    ("ty" "server")
-                                                    "pylsp" "pyls" ("basedpyright-langserver" "--stdio")
-                                                    ("pyright-langserver" "--stdio")
-                                                    "jedi-language-server"))))
 
   (cl-defmethod eglot-handle-notification :after
     (_server (_method (eql textDocument/publishDiagnostics)) &key uri

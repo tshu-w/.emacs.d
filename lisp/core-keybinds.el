@@ -243,13 +243,13 @@
         evil-ex-search-vim-style-regexp t
         evil-search-module 'evil-search
         evil-magic 'very-magic
+        evil-undo-system 'undo-redo
         evil-want-C-u-delete t
         evil-want-C-u-scroll t)
   :config
   (setq evil-cross-lines t
         evil-kill-on-visual-paste nil
         evil-move-beyond-eol t
-        evil-undo-system 'undo-redo
         evil-want-C-i-jump t
         evil-want-fine-undo t
         evil-v$-excludes-newline t)
@@ -260,8 +260,6 @@
         evil-replace-state-cursor '("chocolate" (hbar . 2))
         evil-visual-state-cursor  '("gray" (hbar . 2))
         evil-motion-state-cursor  '("plum3" box))
-
-  (evil-set-undo-system 'undo-redo)
 
   (progn
     (evil-define-text-object evil-pasted (count &rest args)

@@ -97,7 +97,7 @@ initialized with the current directory instead of filename."
         (buffer (current-buffer))
         (name (buffer-name)))
     (if (not (and filename (file-exists-p filename)))
-        (ido-kill-buffer)
+        (kill-buffer)
       (if (yes-or-no-p
            (format "Are you sure you want to delete this file: '%s'?" name))
           (progn
@@ -163,7 +163,7 @@ containing the current file by the default explorer."
 (defun indent-region-or-buffer (&optional arg)
   "Indent a region if selected, otherwise the whole buffer.
 if prefix argument ARG is given, `untabify' first."
-  (interactive)
+  (interactive "P")
   (save-excursion
     (if (region-active-p)
         (progn
@@ -173,7 +173,7 @@ if prefix argument ARG is given, `untabify' first."
           (message "Indented selected region."))
       (progn
         (when arg
-          (untabify (region-beginning) (region-end)))
+          (untabify (point-min) (point-max)))
         (indent-region (point-min) (point-max))
         (message "Indented buffer.")))))
 

@@ -152,10 +152,7 @@
     "xf"               (cons "fonts" (make-sparse-keymap))
     "xfa"              'font-calligraphic
     "xfn"              'font-normal
-    "xfu"              'font-upright
-    "xi"               'font-italic
-    "xr"               'font-clear
-    "xo"               'font-oblique))
+    "xfu"              'font-upright))
 
 (use-package evil-tex
   :straight t
@@ -238,7 +235,6 @@
         ebib-bib-search-dirs `(,bibtex-file-path)
         ebib-file-search-dirs `(,(concat bibtex-file-path "attach/"))
         ebib-notes-directory bibtex-notes-path
-        ebib-reading-list-file "~/Documents/Org/reading_list.org"
 
         ebib-bibtex-dialect bibtex-dialect
         ebib-file-associations '(("pdf" . "open"))

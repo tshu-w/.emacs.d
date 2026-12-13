@@ -50,12 +50,13 @@
   (defun magit-log-dangling ()
     (interactive)
     (magit-log-setup-buffer
-     (-filter
-      (lambda (x) (not (or (equal "" x) (s-match "error" x))))
-      (s-lines
+     (seq-remove
+      (lambda (x) (string-match-p "error" x))
+      (split-string
        (shell-command-to-string
-        "git fsck --no-reflogs | awk '/dangling commit/ {print $3}'")))
-     '("--no-walk" "--color" "--decorate" "--follow")' nil))
+        "git fsck --no-reflogs | awk '/dangling commit/ {print $3}'")
+       "\n" t))
+     '("--no-walk" "--color" "--decorate" "--follow") nil))
 
   (transient-append-suffix 'magit-log "s"
     '("d" "dangling" magit-log-dangling))
@@ -146,7 +147,14 @@ A scope may be provided to a commit's type, to provide additional contextual inf
 
 (use-package diff-hl
   :straight t
-  :hook (after-init . global-diff-hl-mode)
+  :defer t
+  :init
+  (defun enable-global-diff-hl-once ()
+    (remove-hook 'find-file-hook #'enable-global-diff-hl-once)
+    (remove-hook 'vc-dir-mode-hook #'enable-global-diff-hl-once)
+    (global-diff-hl-mode 1))
+  (add-hook 'find-file-hook #'enable-global-diff-hl-once)
+  (add-hook 'vc-dir-mode-hook #'enable-global-diff-hl-once)
   :config
   (setq diff-hl-side 'right)
 
