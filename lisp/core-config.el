@@ -10,8 +10,7 @@
 
 (use-package emacs
   :hook ((after-init . setup-font)
-         (after-init . global-hl-line-mode)
-         (after-init . midnight-mode))
+         (after-init . global-hl-line-mode))
   :init
   (setq user-full-name "Tianshu Wang"
         user-mail-address "wang@tianshu.me"
@@ -33,6 +32,8 @@
         eldoc-help-at-pt t
         ffap-machine-p-known 'reject
         sentence-end-double-space nil
+        use-dialog-box nil
+        use-file-dialog nil
         use-short-answers t
         warning-minimum-level :error
         word-wrap-by-category t)
@@ -302,6 +303,15 @@ the unwritable tidbits."
               ;; unserializable registers in the current session!
               (setq-local register-alist
                           (cl-remove-if-not #'savehist-printable register-alist)))))
+
+(use-package midnight
+  :hook (after-init . midnight-mode)
+  :config
+  (define-advice clean-buffer-list (:around (fn &rest args) non-interactive)
+    "Never block on prompts during unattended buffer cleanup."
+    (cl-letf (((symbol-function 'y-or-n-p) #'ignore)
+              ((symbol-function 'yes-or-no-p) #'ignore))
+      (apply fn args))))
 
 (use-package saveplace
   :hook (after-init . save-place-mode))
